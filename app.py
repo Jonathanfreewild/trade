@@ -119,18 +119,19 @@ if st.button("적재 계산 실행", type="primary"):
         cdf = compare_containers(pallet, units_per_case, total_cases, safety_margin, max_stack)
         if cdf.empty:
             raise ValueError("어떤 컨테이너에도 파레트를 적재할 수 없습니다. 높이/중량 조건을 확인하세요.")
-        st.session_state.update(
-            pallet=pallet, container_df=cdf,
+        st.session_state["calc"] = dict(
+            pallet=pallet, cdf=cdf,
             snapshot=dict(total_cases=total_cases, units_per_case=units_per_case, cost_krw=cost_krw))
     except ValueError as e:
-        st.session_state.pop("container_df", None)
+        st.session_state.pop("calc", None)
         st.error(str(e))
 
-if "container_df" not in st.session_state:
+calc = st.session_state.get("calc")
+if not calc or not {"pallet", "cdf", "snapshot"} <= calc.keys():
     st.info("입력 후 '적재 계산 실행'을 눌러주세요.")
     st.stop()
 
-pallet, cdf, snap = (st.session_state[x] for x in ("pallet", "container_df", "snapshot"))
+pallet, cdf, snap = calc["pallet"], calc["cdf"], calc["snapshot"]
 if (snap["total_cases"], snap["units_per_case"], snap["cost_krw"]) != (total_cases, units_per_case, cost_krw):
     st.warning("수량/원가 입력이 마지막 계산 이후 변경되었습니다. '적재 계산 실행'을 다시 눌러야 반영됩니다.")
 
